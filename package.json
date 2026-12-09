@@ -1,6 +1,6 @@
 {
   "name": "@snf/access-qa-bot",
-  "version": "3.10.2",
+  "version": "3.11.0",
   "description": "ACCESS-specific wrapper around @snf/qa-bot-core",
   "type": "module",
   "main": "./dist/access-qa-bot.umd.cjs",
