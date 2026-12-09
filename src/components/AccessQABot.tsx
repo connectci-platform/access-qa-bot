@@ -182,10 +182,18 @@ export const AccessQABot = forwardRef<AccessQABotRef, AccessQABotProps>(
       return () => { cancelled = true; };
     }, [agentEnabled, capabilitiesEndpoint, hostLoggedIn]);
 
-    // Expose addMessage method via ref (maintains old API)
+    // Expose addMessage and ask via ref
     useImperativeHandle(ref, () => ({
       addMessage: (message: string) => {
         botRef.current?.addMessage?.(message);
+      },
+      // The bot mounts after its capabilities load, so wait for it briefly.
+      ask: async (question: string) => {
+        const deadline = Date.now() + 10000;
+        while (!botRef.current?.ask && Date.now() < deadline) {
+          await new Promise((resolve) => { setTimeout(resolve, 100); });
+        }
+        return botRef.current?.ask ? botRef.current.ask(question) : false;
       },
     }));
 
@@ -344,6 +352,11 @@ export const AccessQABot = forwardRef<AccessQABotRef, AccessQABotProps>(
 
         // Custom flows for tickets, etc.
         customFlow={customFlow}
+        // Steps that wait for a question, so ask() may send one. The scoped
+        // embed's start step moves on to qa_loop by itself and is left out.
+        askPaths={Boolean(scope) && embedded
+          ? ['qa_loop', 'qa_prompt', 'reset_notice']
+          : ['start', 'qa_loop', 'qa_prompt', 'reset_notice']}
       />
       </div>
     );

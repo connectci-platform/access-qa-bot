@@ -98,6 +98,12 @@ export interface AccessQABotProps {
  */
 export interface AccessQABotRef {
   addMessage(message: string): void;
+  /**
+   * Opens the chat and asks a question as the user. Resolves true if the
+   * question was sent; false if it was empty, the input is disabled, or a
+   * ticket flow is in progress (the text is then left in the input).
+   */
+  ask(question: string): Promise<boolean>;
 }
 
 /**
@@ -116,5 +122,7 @@ export interface QABotController {
   openChat(): void;
   closeChat(): void;
   toggleChat(): void;
+  /** Opens the chat and asks a question as the user. */
+  ask(question: string): Promise<boolean>;
   destroy(): void;
 }

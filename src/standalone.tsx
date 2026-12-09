@@ -91,6 +91,15 @@ export function qaBot(config: QABotStandaloneConfig): QABotController {
     },
 
     /**
+     * Open the chat and ask a question as the user
+     */
+    ask(question: string) {
+      currentOpen = true;
+      render();
+      return botRef.current?.ask(question) ?? Promise.resolve(false);
+    },
+
+    /**
      * Destroy the bot instance and clean up
      */
     destroy() {
