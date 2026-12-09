@@ -4,12 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The real qa-bot-core is replaced by a stub that records its props; these
 // tests are about what access-qa-bot hands it, not how it renders.
-const captured = vi.hoisted(() => ({ props: null as Record<string, unknown> | null }));
+const captured = vi.hoisted(() => ({
+  props: null as Record<string, unknown> | null,
+  ask: null as ((question: string) => Promise<boolean>) | null,
+}));
 
 vi.mock('@snf/qa-bot-core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@snf/qa-bot-core')>()),
-  QABot: React.forwardRef((props: Record<string, unknown>, _ref) => {
+  QABot: React.forwardRef((props: Record<string, unknown>, ref) => {
     captured.props = props;
+    React.useImperativeHandle(ref, () => ({ ask: (question: string) => captured.ask!(question) }));
     return null;
   }),
 }));
@@ -25,6 +29,7 @@ vi.mock('../config/constants', async (importOriginal) => {
 });
 
 import { AccessQABot } from './AccessQABot';
+import type { AccessQABotRef } from '../types';
 
 const AGENT = 'https://qa.access-ci.org/api/v1';
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -53,6 +58,20 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe('ask', () => {
+  it('hands the question to qa-bot-core and returns its result', async () => {
+    captured.ask = vi.fn(async () => true);
+    const ref = React.createRef<AccessQABotRef>();
+    await act(async () => {
+      render(<AccessQABot ref={ref} />);
+    });
+
+    await expect(ref.current!.ask('What is ACCESS?')).resolves.toBe(true);
+
+    expect(captured.ask).toHaveBeenCalledWith('What is ACCESS?');
+  });
 });
 
 describe('with the agent off (the published default)', () => {
